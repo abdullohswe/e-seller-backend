@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: uzum-seller-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/uzum}
+    username: ${DATABASE_USER:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  telegram:
+    bot-token: ${BOT_TOKEN:}
+    bot-username: ${BOT_USERNAME:}
+  webapp-url: ${WEBAPP_URL:https://localhost:5173}
+  encryption-key: ${ENCRYPTION_KEY:}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
