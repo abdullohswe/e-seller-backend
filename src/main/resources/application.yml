@@ -25,6 +25,9 @@ app:
   telegram:
     bot-token: ${BOT_TOKEN:}
     bot-username: ${BOT_USERNAME:}
+    bot-enabled: ${BOT_ENABLED:true}
   webapp-url: ${WEBAPP_URL:https://localhost:5173}
   encryption-key: ${ENCRYPTION_KEY:}
   cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  uzum:
+    base-url: ${UZUM_API_URL:https://api-seller.uzum.uz/api/seller-openapi}

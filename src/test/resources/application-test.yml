@@ -1,0 +1,5 @@
+app:
+  telegram:
+    bot-token: 123456:TEST-TOKEN
+    bot-enabled: false
+  encryption-key: test-encryption-key-at-least-32-characters

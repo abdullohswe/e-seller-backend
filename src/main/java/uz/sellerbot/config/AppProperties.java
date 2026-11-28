@@ -17,5 +17,5 @@ public record AppProperties(
         String encryptionKey,
         String[] corsOrigins
 ) {
-    public record Telegram(String botToken, String botUsername) {}
+    public record Telegram(String botToken, String botUsername, Boolean botEnabled) {}
 }
