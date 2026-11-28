@@ -73,6 +73,19 @@ class ShopApiTests {
     }
 
     @Test
+    void manyFirstRequestsAtOnceDoNotFail() throws Exception {
+        // The mini app sends several requests on open; the first ones race to create the user.
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        var calls = new java.util.ArrayList<java.util.concurrent.Future<HttpStatus>>();
+        for (int i = 0; i < 8; i++) {
+            calls.add(pool.submit(() -> (HttpStatus) call(HttpMethod.GET, "/api/me", null, as(42)).getStatusCode()));
+        }
+        for (var c : calls) assertThat(c.get()).isEqualTo(HttpStatus.OK);
+        pool.shutdown();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
     void connectSavesShopsWithEncryptedToken() {
         when(uzum.getShops("real-token")).thenReturn(List.of(new UzumShop(1001, "My Shop"), new UzumShop(1002, "Second")));
 

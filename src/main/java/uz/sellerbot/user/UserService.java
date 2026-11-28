@@ -4,8 +4,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.sellerbot.auth.TelegramUser;
 
-import java.util.Objects;
-
 @Service
 public class UserService {
 
@@ -17,19 +15,8 @@ public class UserService {
 
     /** Creates the user on first visit; keeps name and username fresh. Language is set once. */
     @Transactional
-    public UserEntity upsert(TelegramUser tg) {
-        UserEntity user = repo.findById(tg.id()).orElseGet(() -> {
-            UserEntity u = new UserEntity(tg.id());
-            u.setLanguage(tg.languageCode() != null && tg.languageCode().startsWith("ru") ? "ru" : "uz");
-            return u;
-        });
-        if (user.getCreatedAt() == null
-                || !Objects.equals(user.getFirstName(), tg.firstName())
-                || !Objects.equals(user.getUsername(), tg.username())) {
-            user.setFirstName(tg.firstName());
-            user.setUsername(tg.username());
-            user = repo.save(user);
-        }
-        return user;
+    public void upsert(TelegramUser tg) {
+        String language = tg.languageCode() != null && tg.languageCode().startsWith("ru") ? "ru" : "uz";
+        repo.upsert(tg.id(), tg.firstName(), tg.username(), language);
     }
 }
