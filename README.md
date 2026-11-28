@@ -23,14 +23,15 @@ export $(grep -v '^#' .env | xargs)
 ./gradlew bootRun               # http://localhost:8080/api/health
 ```
 
-Without `BOT_TOKEN` the backend still runs; the bot just does not start.
+`BOT_TOKEN` is needed for mini app login (it signs Telegram `initData`). Without it the bot does not start and every `/api` call except health returns 401.
+The app does not start without `ENCRYPTION_KEY`.
 
 Everything in Docker: `docker compose up --build`.
 
 ## Tests
 
 ```bash
-./gradlew test                  # needs PostgreSQL on localhost:5432 (db "uzum", postgres/postgres)
+./gradlew test                  # needs PostgreSQL on localhost:5432 (db "uzum", postgres/postgres); uses the "test" profile, no real tokens
 ```
 
 GitHub Actions runs the tests on every push and pull request.
@@ -42,19 +43,41 @@ GitHub Actions runs the tests on every push and pull request.
 | `BOT_TOKEN` | Token from BotFather. Empty = bot off |
 | `BOT_USERNAME` | Bot username, without @ |
 | `WEBAPP_URL` | Public HTTPS URL of the mini app |
-| `ENCRYPTION_KEY` | Secret for encrypting Uzum tokens (used from step 2) |
+| `ENCRYPTION_KEY` | **Required**, 32+ characters. Encrypts sellers' Uzum tokens. Generate: `openssl rand -base64 32` |
+| `BOT_ENABLED` | `false` keeps the bot off but still checks logins with `BOT_TOKEN`. Default `true` |
+| `UZUM_API_URL` | Uzum OpenAPI base URL, default `https://api-seller.uzum.uz/api/seller-openapi` |
 | `DATABASE_URL` | JDBC URL, default `jdbc:postgresql://localhost:5432/uzum` |
 | `DATABASE_USER` / `DATABASE_PASSWORD` | DB login, default `postgres` / `postgres` |
 | `CORS_ORIGINS` | Origins allowed to call `/api`, default `http://localhost:5173` |
 | `PORT` | HTTP port, default 8080 |
 
+## API
+
+All `/api` calls except `/api/health` need the header `X-Telegram-Init-Data` with `window.Telegram.WebApp.initData`.
+The backend checks its signature with the bot token. Bad, missing or older than 24 hours → `401`.
+
+| Method | Path | What |
+| --- | --- | --- |
+| GET | `/api/health` | `{"status":"ok"}`, no login |
+| GET | `/api/me` | User (created on first call, language from Telegram) and their shops |
+| GET | `/api/shops` | Shops of the user |
+| POST | `/api/shops/connect` | Body `{"apiToken":"..."}`. Checks the token with Uzum `GET /v1/shops`, saves every shop it opens, token encrypted. Errors: `400 invalid_token`, `400 no_shops`, `502 uzum_unavailable` |
+| DELETE | `/api/shops/{id}` | Removes the shop, its token and all its data. `404` if not yours |
+
+Tokens never leave the server: responses only show shop id, name, threshold and status.
+
 ## Structure
 
 ```
 src/main/java/uz/sellerbot
+  auth/     Telegram initData check, login filter, @CurrentUser
   bot/      Telegram bot (/start, /help, menu button), texts in Uzbek and Russian
   config/   App settings, CORS
-  web/      REST API (/api/health)
+  crypto/   AES-256-GCM encryption for Uzum tokens
+  shop/     Connect / list / remove shops
+  user/     Users, /api/me
+  uzum/     Uzum OpenAPI client
+  web/      /api/health
 src/main/resources/db/migration   Flyway SQL (V1__init.sql = all MVP tables)
 ```
 
@@ -64,4 +87,10 @@ src/main/resources/db/migration   Flyway SQL (V1__init.sql = all MVP tables)
 - Database schema: users, shops, sku_stock, reviews, questions, alerts_log
 - Bot: `/start` (Uzbek or Russian, "Open app" button), `/help`, menu button opens the mini app
 
-Next: step 2, Telegram login (`initData` check) and saving the seller's Uzum token encrypted.
+## Done in step 2
+
+- Mini app login with Telegram `initData` (HMAC check, 24 hour limit), user created on first visit
+- Connect shop with Uzum API token: checked with Uzum, stored encrypted (AES-256-GCM)
+- List and remove shops (removing deletes the token)
+
+Next: step 3, stock list and low / out of stock alerts.

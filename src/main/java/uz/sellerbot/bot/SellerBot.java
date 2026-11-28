@@ -27,7 +27,7 @@ import uz.sellerbot.config.AppProperties;
  * so the backend can run without a bot in local dev and tests.
  */
 @Component
-@ConditionalOnExpression("!'${app.telegram.bot-token:}'.isBlank()")
+@ConditionalOnExpression("!'${app.telegram.bot-token:}'.isBlank() and ${app.telegram.bot-enabled:true}")
 public class SellerBot implements SpringLongPollingBot {
 
     private static final Logger log = LoggerFactory.getLogger(SellerBot.class);
