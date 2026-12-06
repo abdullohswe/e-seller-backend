@@ -49,6 +49,16 @@ What the `dev` profile does:
 
 **Never use the `dev` profile in production.** The backend logs a warning when it is on.
 
+### Online demo (Render, free)
+
+`render.yaml` + `demo/Dockerfile` put the mini app and the backend (dev profile, fake Uzum) in one service, with a free Postgres.
+Open https://render.com/deploy?repo=https://github.com/abdullohswe/e-seller-backend/tree/claude/project-thread-57p75r, sign in with GitHub, click **Deploy Blueprint**.
+When it is live, open the `e-seller-demo` URL on any phone or browser.
+
+- Free services sleep after 15 minutes without visits. The first visit after that takes about a minute.
+- Render deletes free databases after 30 days. Delete and deploy the Blueprint again if that happens.
+- Fake data only, and everyone with the link is the same test user. Don't share it widely.
+
 ### Test tokens
 
 | Token | Result when you connect a shop |

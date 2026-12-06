@@ -1,0 +1,31 @@
+# Online demo on Render (free plan): mini app + backend with the fake Uzum server.
+# Fake data only. Anyone with the link is logged in as the test user. Not for real shops.
+services:
+  - type: web
+    name: e-seller-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./demo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      # Branch of e-seller-front to build. Change to main once its PRs are merged.
+      - key: FRONT_REF
+        value: claude/project-thread-57p75r
+      - key: DB_HOST
+        fromDatabase: { name: e-seller-demo-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: e-seller-demo-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: e-seller-demo-db, property: database }
+      - key: DATABASE_USER
+        fromDatabase: { name: e-seller-demo-db, property: user }
+      - key: DATABASE_PASSWORD
+        fromDatabase: { name: e-seller-demo-db, property: password }
+      - key: ENCRYPTION_KEY
+        generateValue: true
+
+databases:
+  - name: e-seller-demo-db
+    plan: free
+    databaseName: uzum
