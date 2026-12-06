@@ -1,0 +1,12 @@
+# Local testing without real Uzum or Telegram:  ./gradlew bootRun --args='--spring.profiles.active=dev'
+# - Uzum calls go to the fake server inside this app (/mock-uzum). Test tokens: GET /mock-uzum/control
+# - /api calls without Telegram initData log in as a test user
+# - The bot stays off unless you set BOT_TOKEN and BOT_ENABLED=true
+# Never use this profile in production.
+app:
+  dev-login: true
+  telegram:
+    bot-enabled: ${BOT_ENABLED:false}
+  encryption-key: ${ENCRYPTION_KEY:dev-only-encryption-key-not-for-production-use}
+  uzum:
+    base-url: ${UZUM_API_URL:http://localhost:${server.port}/mock-uzum/api/seller-openapi}
