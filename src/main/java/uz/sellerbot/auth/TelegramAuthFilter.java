@@ -21,10 +21,20 @@ public class TelegramAuthFilter extends OncePerRequestFilter {
 
     private final InitDataValidator validator;
     private final UserService users;
+    private final TelegramUser devUser;
 
     public TelegramAuthFilter(InitDataValidator validator, UserService users) {
+        this(validator, users, null);
+    }
+
+    /**
+     * @param devUser used when the header is missing (local testing in a normal browser).
+     *                null = no fallback, the normal production behaviour.
+     */
+    public TelegramAuthFilter(InitDataValidator validator, UserService users, TelegramUser devUser) {
         this.validator = validator;
         this.users = users;
+        this.devUser = devUser;
     }
 
     @Override
@@ -38,7 +48,10 @@ public class TelegramAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        Optional<TelegramUser> user = validator.validate(request.getHeader(HEADER));
+        String initData = request.getHeader(HEADER);
+        Optional<TelegramUser> user = devUser != null && (initData == null || initData.isBlank())
+                ? Optional.of(devUser)
+                : validator.validate(initData);
         if (user.isEmpty()) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json");

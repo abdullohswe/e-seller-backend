@@ -28,6 +28,80 @@ The app does not start without `ENCRYPTION_KEY`.
 
 Everything in Docker: `docker compose up --build`.
 
+## Test without Uzum (mock server)
+
+The `dev` profile runs a fake Uzum server inside the backend, so you can try the whole app with no Uzum account and no Telegram.
+
+```bash
+docker compose up -d db
+./gradlew bootRun --args='--spring.profiles.active=dev'
+# or everything in Docker: SPRING_PROFILES_ACTIVE=dev docker compose up --build
+```
+
+Then start the mini app (`npm run dev` in e-seller-front) and open http://localhost:5173 in a normal browser.
+
+What the `dev` profile does:
+
+- Uzum calls go to `http://localhost:8080/mock-uzum/...` instead of the real Uzum.
+- `/api` calls **without** Telegram `initData` log in as a test user (id `100000001`). With real `initData` you are still yourself.
+- No `ENCRYPTION_KEY` or `BOT_TOKEN` needed. The bot stays off unless you set `BOT_TOKEN` and `BOT_ENABLED=true`.
+- Fake data lives in memory. It resets when the app restarts.
+
+**Never use the `dev` profile in production.** The backend logs a warning when it is on.
+
+### Online demo (Render, free)
+
+`render.yaml` + `demo/Dockerfile` put the mini app and the backend (dev profile, fake Uzum) in one service, with a free Postgres.
+Open https://render.com/deploy?repo=https://github.com/abdullohswe/e-seller-backend/tree/claude/project-thread-57p75r, sign in with GitHub, click **Deploy Blueprint**.
+When it is live, open the `e-seller-demo` URL on any phone or browser.
+
+- Free services sleep after 15 minutes without visits. The first visit after that takes about a minute.
+- Render deletes free databases after 30 days. Delete and deploy the Blueprint again if that happens.
+- Fake data only, and everyone with the link is the same test user. Don't share it widely.
+
+### Test tokens
+
+| Token | Result when you connect a shop |
+| --- | --- |
+| `test-token` | 2 shops: "Demo Kiyim Do'koni" (1001), "Demo Gadgets" (1002) |
+| `test-token-one` | 1 shop: "Kichik Do'kon" (1003) |
+| `test-token-empty` | No shops → `no_shops` error |
+| `test-token-down` | Uzum answers 503 → `uzum_unavailable` error |
+| anything else | `404 Token not found` → `invalid_token` error |
+
+Reviews and questions (unofficial cabinet API) use `Authorization: Bearer test-cabinet`.
+
+Shops have products with SKUs in stock, low (≤ 5) and out of stock, plus some reviews (1 to 5 stars) and buyer questions in Uzbek and Russian.
+
+### Fake Uzum endpoints
+
+| Method | Path under `/mock-uzum` | What |
+| --- | --- | --- |
+| GET | `/api/seller-openapi/v1/shops` | Shops of the token |
+| GET | `/api/seller-openapi/v1/product/shop/{shopId}?page&size&searchQuery` | Products with `skuList[].quantityActive` (FBO) and `quantityFbs` |
+| GET / PUT | `/api/seller-openapi/v2/fbs/sku/stocks` | FBS stock of all SKUs / set it |
+| GET | `/api/seller/product-reviews?shopId&page&size` | Reviews, newest first |
+| POST | `/api/seller/product-reviews/{id}/reply` | Body `{"content":"..."}` |
+| GET | `/api/seller/questions?shopId&page&size` | Buyer questions, newest first |
+| POST | `/api/seller/questions/{id}/answer` | Body `{"content":"..."}` |
+
+The OpenAPI shapes follow the community guide. The cabinet paths are our guess until we capture the real calls from the seller cabinet; update the mock and the client together then.
+
+### Simulate events (for alerts)
+
+```bash
+curl localhost:8080/mock-uzum/control                                   # tokens, shops, counts
+curl -X POST localhost:8080/mock-uzum/control/stock -H 'Content-Type: application/json' \
+     -d '{"skuId":2001011,"fbo":0,"fbs":0}'                             # SKU runs out
+curl -X POST localhost:8080/mock-uzum/control/reviews -H 'Content-Type: application/json' \
+     -d '{"shopId":1001,"rating":1,"text":"Yomon sifat"}'                # new review
+curl -X POST localhost:8080/mock-uzum/control/questions -H 'Content-Type: application/json' \
+     -d '{"shopId":1002,"text":"Kafolat bormi?"}'                        # new question
+curl -X POST localhost:8080/mock-uzum/control/reset                     # back to start
+```
+
+SKU ids are the product id plus one digit, for example product `200101` has SKUs `2001011` to `2001014`.
+
 ## Tests
 
 ```bash
@@ -71,6 +145,7 @@ Tokens never leave the server: responses only show shop id, name, threshold and 
 ```
 src/main/java/uz/sellerbot
   auth/     Telegram initData check, login filter, @CurrentUser
+  mock/     Fake Uzum server, only with the "dev" profile
   bot/      Telegram bot (/start, /help, menu button), texts in Uzbek and Russian
   config/   App settings, CORS
   crypto/   AES-256-GCM encryption for Uzum tokens

@@ -30,6 +30,8 @@ services:
       WEBAPP_URL: ${WEBAPP_URL:-https://localhost}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      # "dev" = fake Uzum server + test login, see README "Test without Uzum". Empty in production.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     ports:
       - "8080:8080"
 
